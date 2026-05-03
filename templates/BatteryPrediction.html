@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Battery Health Prediction</title>
+    <link href="{{ url_for('static', filename='css/bootstrap.css') }}" rel="stylesheet" type="text/css">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet" type="text/css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh;
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container-prediction {
+            max-width: 900px;
+            margin: 30px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.3);
+        }
+        .prediction-header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+        .prediction-header h1 {
+            font-size: 36px;
+            color: #f5576c;
+            margin-bottom: 10px;
+        }
+        .prediction-header p {
+            color: #666;
+            font-size: 16px;
+        }
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+        .alert-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            border-left-color: #dc3545;
+        }
+        .alert-info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border-left-color: #17a2b8;
+        }
+        .alert-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border-left-color: #ffc107;
+        }
+        .form-section {
+            background: #f9f9f9;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            display: block;
+            font-size: 14px;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #f5576c;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .btn-predict {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 14px 40px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+        .btn-predict:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+        .btn-predict:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .result-section {
+            background: linear-gradient(135deg, #f093fb15 0%, #f5576c15 100%);
+            padding: 30px;
+            border-radius: 10px;
+            margin-top: 30px;
+            border: 2px solid #f5576c;
+        }
+        .result-status {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .battery-status {
+            font-size: 48px;
+            font-weight: 700;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        .battery-status.healthy {
+            color: #28a745;
+            background: #d4edda;
+        }
+        .battery-status.unhealthy {
+            color: #dc3545;
+            background: #f8d7da;
+        }
+        .result-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .detail-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #f5576c;
+        }
+        .detail-label {
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        .detail-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+        }
+        .recommendation {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #ffc107;
+            margin-top: 20px;
+        }
+        .recommendation h5 {
+            color: #f5576c;
+            margin-bottom: 10px;
+        }
+        .recommendation p {
+            margin: 0;
+            color: #666;
+            line-height: 1.6;
+        }
+        .confidence-bar {
+            width: 100%;
+            background: #e0e0e0;
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+            transition: width 0.3s;
+        }
+        .input-summary {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        .input-summary h5 {
+            color: #f5576c;
+            margin-bottom: 15px;
+        }
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        .input-item {
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 5px;
+            font-size: 13px;
+        }
+        .input-item-label {
+            color: #999;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            margin-bottom: 3px;
+        }
+        .input-item-value {
+            color: #333;
+            font-weight: 600;
+        }
+        .btn-back {
+            background: #6c757d;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 20px;
+        }
+        .btn-back:hover {
+            background: #5a6268;
+        }
+        .btn-reset {
+            background: #f5576c;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        .btn-reset:hover {
+            background: #d63447;
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .form-help-text {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .result-details {
+                grid-template-columns: 1fr;
+            }
+            .input-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-prediction">
+        <div class="prediction-header">
+            <h1>🔋 Battery Health Prediction</h1>
+            <p>Check Your Electric Vehicle Battery Status</p>
+        </div>
+
+        {% if not model_trained %}
+        <div class="alert alert-danger">
+            <strong>⚠️ Model Not Ready!</strong>
+            {{ error }}
+            <br><br>
+            <small>Please contact the admin to train the machine learning model first.</small>
+        </div>
+        <a href="/UserHome" class="btn-back">⬅ Back to Dashboard</a>
+        {% else %}
+
+        {% if error and not prediction_made %}
+        <div class="alert alert-danger">
+            <strong>✗ Error!</strong> {{ error }}
+        </div>
+        {% endif %}
+
+        <!-- Prediction Form -->
+        {% if not prediction_made or not result %}
+        <form method="POST" action="/predict_battery" id="predictionForm">
+            <div class="form-section">
+                <h4 style="color: #f5576c; margin-bottom: 20px;">📋 Enter Battery Information</h4>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="total_distance_km">📍 Total Distance (km)</label>
+                        <input type="number" id="total_distance_km" name="total_distance_km" step="0.01" required placeholder="e.g., 15607">
+                        <div class="form-help-text">Total distance traveled</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="average_trip_speed_kmph">⚡ Average Trip Speed (km/h)</label>
+                        <input type="number" id="average_trip_speed_kmph" name="average_trip_speed_kmph" step="0.01" required placeholder="e.g., 34.95">
+                        <div class="form-help-text">Average speed during trips</div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="ambient_temperature_C">🌡️ Ambient Temperature (°C)</label>
+                        <input type="number" id="ambient_temperature_C" name="ambient_temperature_C" step="0.1" required placeholder="e.g., 35.55">
+                        <div class="form-help-text">Environmental temperature</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="trip_duration_min">⏱️ Average Trip Duration (min)</label>
+                        <input type="number" id="trip_duration_min" name="trip_duration_min" step="0.01" required placeholder="e.g., 61">
+                        <div class="form-help-text">Average duration of trips</div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="charging_cycles">🔄 Charging Cycles</label>
+                        <input type="number" id="charging_cycles" name="charging_cycles" step="1" required placeholder="e.g., 270">
+                        <div class="form-help-text">Total number of charge cycles</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="fast_charging_ratio_%">⚙️ Fast Charging Ratio (%)</label>
+                        <input type="number" id="fast_charging_ratio_%" name="fast_charging_ratio_%" step="0.01" required placeholder="e.g., 20.82">
+                        <div class="form-help-text">Percentage of fast charging usage</div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="average_battery_temperature_C">🔥 Average Battery Temperature (°C)</label>
+                        <input type="number" id="average_battery_temperature_C" name="average_battery_temperature_C" step="0.1" required placeholder="e.g., 37.86">
+                        <div class="form-help-text">Average battery operating temperature</div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-predict">
+                🔍 Analyze Battery Health
+            </button>
+        </form>
+        {% endif %}
+
+        <!-- Prediction Result -->
+        {% if prediction_made and result %}
+        <div class="result-section">
+            <div class="result-status">
+                <h3 style="color: #f5576c; margin-bottom: 10px;">🎯 Analysis Result</h3>
+                <div class="battery-status {% if 'HEALTHY' in result.status %}healthy{% else %}unhealthy{% endif %}">
+                    {{ result.status }}
+                </div>
+            </div>
+
+            <div class="result-details">
+                <div class="detail-box">
+                    <div class="detail-label">Prediction</div>
+                    <div class="detail-value">{{ result.prediction }}</div>
+                </div>
+                <div class="detail-box">
+                    <div class="detail-label">Confidence Level</div>
+                    <div class="detail-value">{{ result.confidence }}%</div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: {{ result.confidence }}%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="recommendation">
+                <h5>💡 Recommendation</h5>
+                <p>{{ result.recommendation }}</p>
+            </div>
+
+            <div class="input-summary">
+                <h5>📋 Analysis Details</h5>
+                <div class="input-grid">
+                    {% for key, value in result.input_data.items() %}
+                    <div class="input-item">
+                        <div class="input-item-label">{{ key.replace('_', ' ') }}</div>
+                        <div class="input-item-value">{{ value }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div style="margin-top: 25px; text-align: center;">
+                <button onclick="location.reload();" class="btn-predict" style="background: #6c757d; margin-right: 10px;">
+                    🔄 Check Another Battery
+                </button>
+                <a href="/UserHome" class="btn-back">⬅ Back to Dashboard</a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if not prediction_made or not result %}
+        <a href="/UserHome" class="btn-back">⬅ Back to Dashboard</a>
+        {% endif %}
+
+        {% endif %}
+    </div>
+</body>
+</html>
